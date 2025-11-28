@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0f0c29">
+    <meta name="description" content="Wheelchair Multi-Control - Remote, Voice, and Gesture Control">
+    <title>Wheelchair Multi-Control</title>
+    <link rel="manifest" href="manifest.json">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        .container {
+            background: linear-gradient(145deg, #1a1a2e 0%, #16213e 100%);
+            border: 2px solid rgba(0, 173, 255, 0.3);
+            border-radius: 30px;
+            padding: 30px;
+            box-shadow: 0 25px 70px rgba(0, 0, 0, 0.6),
+                        0 0 30px rgba(0, 173, 255, 0.2);
+            max-width: 500px;
+            width: 100%;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            background: linear-gradient(135deg, #00d4ff 0%, #0099ff 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 20px;
+            font-size: 32px;
+            font-weight: 900;
+            letter-spacing: 2px;
+        }
+
+        .status {
+            text-align: center;
+            padding: 15px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            font-weight: bold;
+            font-size: 16px;
+            transition: all 0.3s;
+            border: 2px solid;
+        }
+
+        .status.disconnected {
+            background: rgba(255, 0, 68, 0.1);
+            color: #ff0044;
+            border-color: rgba(255, 0, 68, 0.3);
+        }
+
+        .status.connected {
+            background: rgba(0, 255, 157, 0.1);
+            color: #00ff9d;
+            border-color: rgba(0, 255, 157, 0.3);
+        }
+
+        .connect-btn {
+            width: 100%;
+            padding: 18px;
+            font-size: 18px;
+            font-weight: bold;
+            color: white;
+            background: linear-gradient(135deg, #0066ff 0%, #00d4ff 100%);
+            border: 2px solid rgba(0, 173, 255, 0.5);
+            border-radius: 15px;
+            cursor: pointer;
+            margin-bottom: 25px;
+            transition: all 0.3s;
+            box-shadow: 0 5px 25px rgba(0, 100, 255, 0.5);
+        }
+
+        .connect-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 35px rgba(0, 100, 255, 0.7);
+        }
+
+        .connect-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .mode-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+
+        .mode-tab {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid rgba(0, 173, 255, 0.3);
+            border-radius: 12px;
+            background: rgba(0, 173, 255, 0.1);
+            color: #00d4ff;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: center;
+        }
+
+        .mode-tab.active {
+            background: linear-gradient(135deg, #0066ff 0%, #00d4ff 100%);
+            color: white;
+            border-color: rgba(0, 173, 255, 0.8);
+            box-shadow: 0 5px 20px rgba(0, 100, 255, 0.5);
+        }
+
+        .mode-tab:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        .control-panel {
+            display: none;
+        }
+
+        .control-panel.active {
+            display: block;
+        }
+
+        .direction-controls {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .control-btn {
+            height: 100px;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 26px;
+            font-weight: bold;
+            color: white;
+            transition: all 0.2s;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.5);
+        }
+
+        .control-btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        .control-btn:active:not(:disabled) {
+            transform: scale(0.95);
+        }
+
+        .forward {
+            grid-column: 2;
+            grid-row: 1;
+            background: linear-gradient(135deg, #0066ff 0%, #00aaff 100%);
+            border: 2px solid rgba(0, 170, 255, 0.5);
+        }
+
+        .left {
+            grid-column: 1;
+            grid-row: 2;
+            background: linear-gradient(135deg, #0099ff 0%, #00d4ff 100%);
+            border: 2px solid rgba(0, 153, 255, 0.5);
+        }
+
+        .right {
+            grid-column: 3;
+            grid-row: 2;
+            background: linear-gradient(135deg, #0099ff 0%, #00d4ff 100%);
+            border: 2px solid rgba(0, 153, 255, 0.5);
+        }
+
+        .backward {
+            grid-column: 2;
+            grid-row: 3;
+            background: linear-gradient(135deg, #0066ff 0%, #00aaff 100%);
+            border: 2px solid rgba(0, 170, 255, 0.5);
+        }
+
+        .stop-btn {
+            width: 100%;
+            height: 80px;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 28px;
+            font-weight: 900;
+            color: white;
+            background: linear-gradient(135deg, #ff0044 0%, #ff4466 100%);
+            border: 3px solid rgba(255, 0, 68, 0.6);
+            box-shadow: 0 8px 30px rgba(255, 0, 68, 0.7);
+            transition: all 0.2s;
+            letter-spacing: 3px;
+        }
+
+        .stop-btn:hover:not(:disabled) {
+            transform: scale(1.05);
+        }
+
+        .stop-btn:active:not(:disabled) {
+            transform: scale(0.98);
+        }
+
+        .stop-btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        .voice-panel {
+            text-align: center;
+        }
+
+        .voice-btn {
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            border: 5px solid rgba(0, 173, 255, 0.5);
+            background: linear-gradient(135deg, #0066ff 0%, #00d4ff 100%);
+            color: white;
+            font-size: 60px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 10px 40px rgba(0, 100, 255, 0.6);
+            margin: 20px auto;
+        }
+
+        .voice-btn:hover:not(:disabled) {
+            transform: scale(1.1);
+            box-shadow: 0 15px 50px rgba(0, 100, 255, 0.8);
+        }
+
+        .voice-btn.listening {
+            animation: pulse 1.5s infinite;
+            background: linear-gradient(135deg, #ff0044 0%, #ff4466 100%);
+            border-color: rgba(255, 0, 68, 0.8);
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .voice-status {
+            padding: 15px;
+            border-radius: 12px;
+            background: rgba(0, 173, 255, 0.1);
+            border: 2px solid rgba(0, 173, 255, 0.3);
+            color: #00d4ff;
+            margin-top: 20px;
+            min-height: 60px;
+        }
+
+        .gesture-panel {
+            text-align: center;
+        }
+
+        .gesture-toggle {
+            width: 100%;
+            padding: 20px;
+            font-size: 20px;
+            font-weight: bold;
+            color: white;
+            background: linear-gradient(135deg, #666 0%, #888 100%);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 15px;
+            cursor: pointer;
+            margin-bottom: 25px;
+            transition: all 0.3s;
+        }
+
+        .gesture-toggle.active {
+            background: linear-gradient(135deg, #00cc00 0%, #00ff44 100%);
+            border-color: rgba(0, 255, 68, 0.5);
+            box-shadow: 0 5px 25px rgba(0, 204, 0, 0.6);
+        }
+
+        .gesture-indicator {
+            width: 250px;
+            height: 250px;
+            margin: 20px auto;
+            background: rgba(0, 173, 255, 0.1);
+            border: 3px solid rgba(0, 173, 255, 0.3);
+            border-radius: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .gesture-dot {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #00d4ff 0%, #0099ff 100%);
+            border-radius: 50%;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            transition: all 0.1s;
+            box-shadow: 0 0 20px rgba(0, 173, 255, 0.8);
+        }
+
+        .tilt-values {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(0, 173, 255, 0.1);
+            border-radius: 12px;
+        }
+
+        .tilt-value {
+            text-align: center;
+        }
+
+        .tilt-value label {
+            display: block;
+            color: #00d4ff;
+            font-size: 12px;
+            margin-bottom: 5px;
+        }
+
+        .tilt-value span {
+            display: block;
+            color: white;
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .info {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(0, 173, 255, 0.1);
+            border: 1px solid rgba(0, 173, 255, 0.3);
+            border-radius: 12px;
+            font-size: 13px;
+            color: #00d4ff;
+            text-align: center;
+        }
+
+        .command-display {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            border: 2px solid rgba(0, 173, 255, 0.5);
+            color: #00d4ff;
+            padding: 15px 25px;
+            border-radius: 15px;
+            font-size: 20px;
+            font-weight: bold;
+            display: none;
+            z-index: 1000;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        .command-display.show {
+            display: block;
+            animation: slideIn 0.3s;
+        }
+
+        @keyframes slideIn {
+            from { 
+                opacity: 0; 
+                transform: translateX(50px);
+            }
+            to { 
+                opacity: 1; 
+                transform: translateX(0);
+            }
+        }
+
+        .btn-label {
+            display: block;
+            font-size: 14px;
+            margin-top: 5px;
+            opacity: 0.9;
+        }
+    </style>
+</head>
+<body>
+    <div class="command-display" id="commandDisplay"></div>
+
+    <div class="container">
+        <h1>🦽 WHEELCHAIR</h1>
+        
+        <div id="status" class="status disconnected">
+            ⚠️ DISCONNECTED
+        </div>
+
+        <button id="connectBtn" class="connect-btn">
+            🔗 CONNECT BLUETOOTH
+        </button>
+
+        <div class="mode-tabs">
+            <button class="mode-tab active" data-mode="remote" disabled>
+                🎮 REMOTE
+            </button>
+            <button class="mode-tab" data-mode="voice" disabled>
+                🎤 VOICE
+            </button>
+            <button class="mode-tab" data-mode="gesture" disabled>
+                📱 GESTURE
+            </button>
+        </div>
+
+        <div id="remotePanel" class="control-panel active">
+            <div class="direction-controls">
+                <button class="control-btn forward" data-cmd="F" disabled>
+                    ⬆️
+                    <span class="btn-label">FORWARD</span>
+                </button>
+                
+                <button class="control-btn left" data-cmd="L" disabled>
+                    ⬅️
+                    <span class="btn-label">LEFT</span>
+                </button>
+                
+                <button class="control-btn right" data-cmd="R" disabled>
+                    ➡️
+                    <span class="btn-label">RIGHT</span>
+                </button>
+                
+                <button class="control-btn backward" data-cmd="B" disabled>
+                    ⬇️
+                    <span class="btn-label">BACKWARD</span>
+                </button>
+            </div>
+
+            <button class="stop-btn" data-cmd="S" disabled>
+                ⛔ STOP
+            </button>
+
+            <div class="info">
+                💡 <strong>Hold</strong> buttons to move<br>
+                Release to stop
+            </div>
+        </div>
+
+        <div id="voicePanel" class="control-panel">
+            <button id="voiceBtn" class="voice-btn" disabled>
+                🎤
+            </button>
+            
+            <div class="voice-status" id="voiceStatus">
+                Tap microphone and say:<br>
+                <strong>"GO", "LEFT", "RIGHT", "BACK", "STOP"</strong>
+            </div>
+
+            <div class="info">
+                💡 "GO" moves forward 1.5 seconds<br>
+                "LEFT/RIGHT" makes 90° turns
+            </div>
+        </div>
+
+        <div id="gesturePanel" class="control-panel">
+            <button id="gestureToggle" class="gesture-toggle">
+                📱 START GESTURE CONTROL
+            </button>
+
+            <div class="gesture-indicator">
+                <div class="gesture-dot" id="gestureDot"></div>
+            </div>
+
+            <div class="tilt-values">
+                <div class="tilt-value">
+                    <label>TILT ↔️</label>
+                    <span id="tiltLR">0°</span>
+                </div>
+                <div class="tilt-value">
+                    <label>TILT ↕️</label>
+                    <span id="tiltFB">0°</span>
+                </div>
+            </div>
+
+            <div class="info">
+                💡 Tilt phone to control wheelchair<br>
+                Keep phone level to stop
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js')
+                .then(reg => console.log('Service Worker registered'))
+                .catch(err => console.log('Service Worker registration failed'));
+        }
+    </script>
+</body>
+</html>
